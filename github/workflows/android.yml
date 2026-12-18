@@ -1,0 +1,28 @@
+name: Build APK
+on: [push]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build Android APK
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+          mkdir -p extracted
+          unzip -o "*.zip" -d extracted
+          cd extracted/PlayerCareerSimulator
+          gradle assembleDebug -Pkotlin.jvm.target.validation.mode=warning --no-daemon > build.log 2>&1 || (echo "=== ERROR LOG ===" && grep -B 2 -A 15 "What went wrong:" build.log || tail -n 30 build.log; exit 1)
+          APK_PATH=$(find . -name "*.apk" | head -n 1)
+          cp "$APK_PATH" "$GITHUB_WORKSPACE/game.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Game-APK
+          path: game.apk
